@@ -54,6 +54,10 @@ h1 .metal{background:var(--silver);-webkit-background-clip:text;background-clip:
 .lead{font-size:19px;color:var(--t2);max-width:520px;margin:0 0 30px}
 .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .fine{font-size:13px;color:var(--t3);margin-top:16px}
+.scan{display:inline-flex;align-items:center;gap:8px;margin-top:4px;font-size:13px;color:var(--t2);text-decoration:none;border:1px solid rgba(127,217,154,.25);background:rgba(127,217,154,.06);border-radius:999px;padding:6px 12px 6px 9px;transition:border-color .15s,color .15s}
+.scan:hover{color:var(--t1);border-color:rgba(127,217,154,.5)}
+.scan b{color:var(--ok);font-weight:600}
+.scan svg{width:16px;height:16px;stroke:var(--ok);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* app mock */
 .mock{border-radius:var(--r-l);background:var(--deck);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 40px 90px rgba(0,0,0,.6),0 0 0 1px var(--hair-2);overflow:hidden;font-size:13px}
@@ -171,6 +175,10 @@ footer a:hover{color:var(--t1)}
         <a class="btn btn-ghost" href="#how">How it works</a>
       </div>
       <p class="fine">Version 0.1.0 · About 10 MB · No account with us, no ads</p>
+      <a class="scan" href="https://www.virustotal.com/gui/file/a23c85f12b8b2dc1df2dc7192b4d1658f612eef44c2b92e6a5ae86a04d91795a">
+        <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+        <span><b>0 / 61</b> antivirus engines flagged it · See the VirusTotal scan</span>
+      </a>
     </div>
 
     <div class="mock" aria-hidden="true">
@@ -276,6 +284,7 @@ footer a:hover{color:var(--t1)}
         <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span><b>Stored safely, only if you want.</b> "Remember me" keeps it in Windows Credential Manager, never in a plain file or a log.</span></li>
         <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span><b>Only your own Apple ID.</b> No shared certificates, no enterprise certificates, no VPN profiles from strangers.</span></li>
         <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span><b>Open source.</b> Every line is on GitHub for anyone to check.</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span><b>Scanned clean.</b> 0 of 61 antivirus engines flagged the installer. <a href="https://www.virustotal.com/gui/file/a23c85f12b8b2dc1df2dc7192b4d1658f612eef44c2b92e6a5ae86a04d91795a">See the VirusTotal report</a>.</span></li>
       </ul>
     </div>
     <div>
@@ -297,7 +306,7 @@ footer a:hover{color:var(--t1)}
     <h2>Questions.</h2>
     <details><summary>Do I need a paid Apple developer account?</summary><p>No. A normal free Apple ID works. A paid account just lets apps last a year instead of 7 days.</p></details>
     <details><summary>Why do apps stop opening after 7 days?</summary><p>Apple only signs apps from free Apple IDs for 7 days. Plug in your iPhone and press Refresh all before then, and nothing is lost. Elvane Port reminds you.</p></details>
-    <details><summary>Windows says "Windows protected your PC". Is that normal?</summary><p>Yes, it shows for new apps that aren't widely downloaded yet. Click "More info", then "Run anyway".</p></details>
+    <details><summary>Windows says "Windows protected your PC". Is that normal?</summary><p>Yes, it shows for new apps that aren't widely downloaded yet. It isn't a virus warning: the installer is <a href="https://www.virustotal.com/gui/file/a23c85f12b8b2dc1df2dc7192b4d1658f612eef44c2b92e6a5ae86a04d91795a">scanned clean by 61 antivirus engines</a>. Click "More info", then "Run anyway".</p></details>
     <details><summary>My iPhone charges but doesn't show up.</summary><p>The cable is probably charge-only. Try another cable or USB port, and make sure iTunes from Apple's website is installed.</p></details>
     <details><summary>Where do I find "Developer Mode"?</summary><p>On your iPhone: Settings → Privacy &amp; Security → Developer Mode. The switch only appears after your first app is installed. Elvane Port's guide shows you exactly where.</p></details>
   </div>
