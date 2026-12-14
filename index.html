@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elvane Port — put apps on your iPhone from Windows</title>
+<meta name="description" content="Elvane Port puts apps on your iPhone from a Windows PC with your own free Apple ID. Simple setup guide, 7-day countdown, one-click refresh. Made by Elvane Software.">
+<link rel="icon" type="image/png" href="logo.png">
+<meta property="og:title" content="Elvane Port">
+<meta property="og:description" content="Put apps on your iPhone from Windows, with your own free Apple ID.">
+<meta property="og:image" content="logo.png">
+<style>
+:root{
+  --void:#050506;--hull:#0b0b0c;--deck:#111214;--panel:#17181b;--raise:#1f2024;
+  --hair:rgba(255,255,255,.07);--hair-2:rgba(255,255,255,.13);
+  --t1:#eef0f2;--t2:#a3a7ad;--t3:#73787f;--ink:#fff;--on-ink:#0b0b0c;--warn:#f0b44c;--ok:#7fd99a;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+  --r-m:10px;--r-l:16px;--ease:cubic-bezier(.2,0,0,1);
+  --silver:linear-gradient(135deg,#fafafa 0%,#c9cbd2 38%,#f4f4f6 55%,#a9acb6 100%);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--void);color:var(--t1);font:16px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:rgba(5,5,6,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--hair)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-family:var(--display);letter-spacing:-.01em}
+.brand img{width:30px;height:30px;border-radius:8px}
+nav .links{margin-left:auto;display:flex;gap:22px;font-size:14px}
+nav .links a{color:var(--t2);text-decoration:none;transition:color .15s}
+nav .links a:hover{color:var(--t1)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:10px;padding:13px 22px;border-radius:var(--r-m);font-weight:600;font-size:15px;text-decoration:none;transition:transform .15s var(--ease),background .15s,border-color .15s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--ink);color:var(--on-ink)}
+.btn-primary:hover{background:#e4e6ea}
+.btn-ghost{border:1px solid var(--hair-2);color:var(--t1)}
+.btn-ghost:hover{background:rgba(255,255,255,.05)}
+.btn svg{width:18px;height:18px}
+
+/* hero */
+.hero{position:relative;padding:96px 0 72px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-30% -10% auto;height:640px;background:radial-gradient(closest-side,rgba(205,208,220,.10),transparent 70%);pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--t2);border:1px solid var(--hair-2);border-radius:999px;padding:5px 12px 5px 8px}
+.eyebrow b{background:var(--raise);color:var(--t1);font-weight:600;border-radius:999px;padding:1px 8px}
+h1{font-family:var(--display);font-size:clamp(40px,5.6vw,64px);line-height:1.04;letter-spacing:-.035em;margin:22px 0 18px;font-weight:700}
+h1 .metal{background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:19px;color:var(--t2);max-width:520px;margin:0 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.fine{font-size:13px;color:var(--t3);margin-top:16px}
+
+/* app mock */
+.mock{border-radius:var(--r-l);background:var(--deck);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 40px 90px rgba(0,0,0,.6),0 0 0 1px var(--hair-2);overflow:hidden;font-size:13px}
+.mock-bar{height:34px;display:flex;align-items:center;padding:0 12px;gap:8px;border-bottom:1px solid var(--hair);color:var(--t2)}
+.mock-bar img{width:16px;height:16px;border-radius:4px}
+.mock-body{display:grid;grid-template-columns:150px 1fr;min-height:330px}
+.mock-side{border-right:1px solid var(--hair);padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+.mock-side .logo{display:flex;align-items:center;gap:8px;font-weight:600;padding:2px 6px 12px}
+.mock-side .logo img{width:22px;height:22px;border-radius:6px}
+.mock-side span{padding:7px 10px;border-radius:8px;color:var(--t2)}
+.mock-side span.on{background:var(--raise);color:var(--t1);box-shadow:0 0 0 1px var(--hair-2) inset}
+.mock-main{padding:18px 20px}
+.mock-main h4{font-family:var(--display);font-size:19px;margin:0 0 12px;font-weight:600}
+.mock-strip{display:flex;gap:16px;color:var(--t2);font-size:12px;margin:10px 0 14px;flex-wrap:wrap}
+.mock-strip b{color:var(--t1);font-weight:600}
+.mock-btn{display:inline-block;background:var(--ink);color:var(--on-ink);border-radius:7px;padding:6px 12px;font-weight:600;font-size:12px}
+.app{display:flex;align-items:center;gap:12px;border:1px solid var(--hair-2);background:var(--panel);border-radius:10px;padding:11px 12px;margin-bottom:8px}
+.app .ic{width:34px;height:34px;border-radius:9px;flex:none}
+.app .meta{flex:1;min-width:0}
+.app .meta div{font-weight:600}
+.app .meta small{color:var(--t2)}
+.bar{height:4px;border-radius:4px;background:var(--raise);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--t1);border-radius:4px}
+.bar i.warn{background:var(--warn)}
+.app .mock-btn{background:transparent;color:var(--t1);border:1px solid var(--hair-2)}
+
+/* sections */
+section{padding:84px 0;border-top:1px solid var(--hair)}
+.kicker{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--t3);margin:0 0 10px}
+h2{font-family:var(--display);font-size:clamp(28px,3.6vw,40px);letter-spacing:-.025em;line-height:1.1;margin:0 0 14px;font-weight:700}
+.sub{color:var(--t2);max-width:620px;margin:0 0 44px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--deck);border:1px solid var(--hair);border-radius:var(--r-l);padding:24px;transition:border-color .2s,transform .2s var(--ease)}
+.card:hover{border-color:var(--hair-2);transform:translateY(-2px)}
+.card .icon{width:40px;height:40px;border-radius:10px;background:var(--raise);display:grid;place-items:center;margin-bottom:16px;box-shadow:0 0 0 1px var(--hair-2) inset}
+.card .icon svg{width:20px;height:20px;stroke:var(--t1);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card h3{margin:0 0 6px;font-size:17px;font-weight:600}
+.card p{margin:0;color:var(--t2);font-size:15px}
+
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:s}
+.step{background:var(--deck);border:1px solid var(--hair);border-radius:var(--r-l);overflow:hidden}
+.step .pic{background:var(--hull);display:grid;place-items:center;height:210px;border-bottom:1px solid var(--hair)}
+.step .pic img{height:170px}
+.step .txt{padding:20px 22px 24px}
+.step .txt h3{margin:0 0 6px;font-size:17px;font-weight:600;display:flex;gap:10px;align-items:center}
+.step .txt h3::before{counter-increment:s;content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--on-ink);font-size:13px;display:grid;place-items:center;flex:none}
+.step .txt p{margin:0;color:var(--t2);font-size:15px}
+.note{margin-top:18px;display:flex;gap:12px;align-items:flex-start;background:rgba(240,180,76,.07);border:1px solid rgba(240,180,76,.25);border-radius:var(--r-m);padding:14px 16px;color:var(--t1);font-size:15px}
+.note svg{flex:none;width:20px;height:20px;stroke:var(--warn);fill:none;stroke-width:2;margin-top:2px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.list{list-style:none;padding:0;margin:0}
+.list li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--hair);color:var(--t2)}
+.list li:last-child{border-bottom:0}
+.list li b{color:var(--t1);font-weight:600}
+.list svg{flex:none;width:18px;height:18px;stroke:var(--ok);fill:none;stroke-width:2.2;margin-top:4px}
+.limits{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.limit{background:var(--hull);border:1px solid var(--hair);border-radius:var(--r-m);padding:16px;text-align:center}
+.limit b{display:block;font-family:var(--display);font-size:34px;letter-spacing:-.03em;line-height:1.1}
+.limit span{color:var(--t2);font-size:13px}
+
+details{border-bottom:1px solid var(--hair);padding:18px 0}
+details summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";color:var(--t3);font-weight:400;font-size:22px;line-height:1;transition:transform .2s var(--ease)}
+details[open] summary::after{transform:rotate(45deg)}
+details p{color:var(--t2);margin:10px 0 0;max-width:760px}
+
+.final{text-align:center;padding:100px 0}
+.final img{width:84px;height:84px;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px var(--hair-2)}
+.final h2{margin-top:22px}
+.final .cta{justify-content:center;margin-top:26px}
+
+footer{border-top:1px solid var(--hair);padding:30px 0;color:var(--t3);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+footer a{color:var(--t2);text-decoration:none}
+footer a:hover{color:var(--t1)}
+
+@media (max-width:900px){
+  .hero .wrap,.split{grid-template-columns:1fr}
+  .grid,.steps{grid-template-columns:1fr}
+  .hero{padding-top:64px}
+  nav .links{display:none}
+  .mock-body{grid-template-columns:1fr}.mock-side{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="logo.png" alt="">Elvane Port</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/elvanesoftware/elvane-port">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow"><b>Free</b> For Windows 10 and 11</span>
+      <h1>Your apps.<br><span class="metal">On your iPhone.</span></h1>
+      <p class="lead">Elvane Port puts apps on your iPhone from a Windows PC, using your own free Apple ID. Plug in, drop the app in, done. It even reminds you before apps need a refresh.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/elvanesoftware/elvane-port/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Download for Windows
+        </a>
+        <a class="btn btn-ghost" href="#how">How it works</a>
+      </div>
+      <p class="fine">Version 0.1.0 · About 10 MB · No account with us, no ads</p>
+    </div>
+
+    <div class="mock" aria-hidden="true">
+      <div class="mock-bar"><img src="logo.png" alt="">Elvane Port</div>
+      <div class="mock-body">
+        <div class="mock-side">
+          <div class="logo"><img src="logo.png" alt="">Elvane Port</div>
+          <span>Home</span><span class="on">My apps</span><span>Help</span><span>Settings</span><span>About</span>
+        </div>
+        <div class="mock-main">
+          <h4>My apps</h4>
+          <span class="mock-btn">Refresh all</span>
+          <div class="mock-strip"><span>Apps on this iPhone <b>2 / 3</b></span><span>App slots this week <b>3 / 10</b></span></div>
+          <div class="app">
+            <div class="ic" style="background:linear-gradient(135deg,#6c8cff,#b06cff)"></div>
+            <div class="meta"><div>Notes Pro</div><small>Expires in 6 days 23 h</small><div class="bar"><i style="width:98%"></i></div></div>
+            <span class="mock-btn">Refresh</span>
+          </div>
+          <div class="app">
+            <div class="ic" style="background:linear-gradient(135deg,#ff9f5a,#ff5f6d)"></div>
+            <div class="meta"><div>Retro Arcade</div><small>Expires in 1 day</small><div class="bar"><i class="warn" style="width:14%"></i></div></div>
+            <span class="mock-btn">Refresh</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <p class="kicker">Features</p>
+    <h2>Simple enough for anyone.</h2>
+    <p class="sub">No terminal, no jargon. Elvane Port does the hard parts and tells you exactly what to tap on your iPhone.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><rect x="3" y="17" width="18" height="4" rx="1"/></svg></div>
+        <h3>Drag, drop, installed</h3>
+        <p>Drop an .ipa file onto the window and it goes straight onto your iPhone over USB.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div>
+        <h3>Setup guide with ticks</h3>
+        <p>"Set up your iPhone" walks you through every step with pictures and ticks each one off as you go.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg></div>
+        <h3>7-day countdown</h3>
+        <p>See exactly how long each app has left, and get a reminder before it stops opening.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></div>
+        <h3>Refresh all in one click</h3>
+        <p>Plug in and press Refresh all, or do it from the tray icon. Your apps get another 7 days.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div>
+        <h3>Your data is kept</h3>
+        <p>Reinstalls always use the same Apple ID and app ID, so everything inside your app stays put.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div>
+        <h3>Errors in plain words</h3>
+        <p>Wrong cable? Missing driver? Elvane Port tells you what happened and what to do next.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2>Three steps. Then it's yours.</h2>
+    <p class="sub">The app's own guide covers every detail. Here's the short version.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="pic"><img src="setup-trust-computer.svg" alt="iPhone asking to trust this computer"></div>
+        <div class="txt"><h3>Plug in and Trust</h3><p>Connect your iPhone with a data cable, unlock it and tap Trust.</p></div>
+      </div>
+      <div class="step">
+        <div class="pic"><img src="setup-drop.svg" alt="An app file dropping into a box"></div>
+        <div class="txt"><h3>Drop in your app</h3><p>Sign in with your Apple ID, then drag the .ipa file onto Elvane Port.</p></div>
+      </div>
+      <div class="step">
+        <div class="pic"><img src="setup-refresh.svg" alt="A refresh arrow with the number 7"></div>
+        <div class="txt"><h3>Refresh every week</h3><p>Free Apple IDs need a refresh every 7 days. One click, and you get a reminder.</p></div>
+      </div>
+    </div>
+    <div class="note">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+      <div><b>Before you start:</b> install iTunes from <a href="https://www.apple.com/itunes/">Apple's website</a>, not the Microsoft Store. It adds the driver Windows needs to talk to your iPhone.</div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Privacy</p>
+      <h2>Your Apple ID stays yours.</h2>
+      <ul class="list">
+        <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span><b>Your password only goes to Apple.</b> It's never sent anywhere else.</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span><b>Stored safely, only if you want.</b> "Remember me" keeps it in Windows Credential Manager, never in a plain file or a log.</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span><b>Only your own Apple ID.</b> No shared certificates, no enterprise certificates, no VPN profiles from strangers.</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span><b>Open source.</b> Every line is on GitHub for anyone to check.</span></li>
+      </ul>
+    </div>
+    <div>
+      <p class="kicker">Free Apple ID limits</p>
+      <h2>Good to know.</h2>
+      <p class="sub" style="margin-bottom:22px">These limits come from Apple, not from us. Elvane Port shows where you stand so you never get surprised.</p>
+      <div class="limits">
+        <div class="limit"><b>3</b><span>apps per iPhone</span></div>
+        <div class="limit"><b>10</b><span>new app IDs a week</span></div>
+        <div class="limit"><b>7</b><span>days per install</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <p class="kicker">FAQ</p>
+    <h2>Questions.</h2>
+    <details><summary>Do I need a paid Apple developer account?</summary><p>No. A normal free Apple ID works. A paid account just lets apps last a year instead of 7 days.</p></details>
+    <details><summary>Why do apps stop opening after 7 days?</summary><p>Apple only signs apps from free Apple IDs for 7 days. Plug in your iPhone and press Refresh all before then, and nothing is lost. Elvane Port reminds you.</p></details>
+    <details><summary>Windows says "Windows protected your PC". Is that normal?</summary><p>Yes, it shows for new apps that aren't widely downloaded yet. Click "More info", then "Run anyway".</p></details>
+    <details><summary>My iPhone charges but doesn't show up.</summary><p>The cable is probably charge-only. Try another cable or USB port, and make sure iTunes from Apple's website is installed.</p></details>
+    <details><summary>Where do I find "Developer Mode"?</summary><p>On your iPhone: Settings → Privacy &amp; Security → Developer Mode. The switch only appears after your first app is installed. Elvane Port's guide shows you exactly where.</p></details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <img src="logo.png" alt="Elvane Port logo">
+    <h2>Ready when you are.</h2>
+    <p class="sub" style="margin:0 auto">Free, open source, and made to be easy.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/elvanesoftware/elvane-port/releases/latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Download for Windows
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/elvanesoftware/elvane-port">View on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Elvane Software. Elvane Port is MIT licensed.</span>
+    <span>Built on <a href="https://github.com/nab138/iloader">iloader</a> by nab138 · Not affiliated with Apple.</span>
+  </div>
+</footer>
+
+</body>
+</html>
