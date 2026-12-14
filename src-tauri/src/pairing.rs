@@ -1,14 +1,8 @@
-use std::{
-    collections::HashMap,
-    sync::{Mutex, OnceLock},
-};
+use std::sync::{Mutex, OnceLock};
 
 // used https://github.com/jkcoxson/idevice_pair/ as a guide
 use idevice::{
     IdeviceError, IdeviceService,
-    afc::AfcClient,
-    house_arrest::HouseArrestClient,
-    installation_proxy::InstallationProxyClient,
     lockdown::LockdownClient,
     provider::IdeviceProvider,
     remote_pairing::{RemotePairingLockdownService, RpPairingFile},
@@ -16,9 +10,7 @@ use idevice::{
 };
 use isideload::util::storage::{InMemoryStorage, SideloadingStorage};
 use plist_macro::{plist, plist_to_xml_bytes};
-use serde::Serialize;
 use tauri::{AppHandle, State};
-use tauri_plugin_dialog::DialogExt;
 use tokio_util::sync::CancellationToken;
 use tracing::{error, info, warn};
 
@@ -34,36 +26,6 @@ struct PairingStorageEntry {
 }
 
 static PAIRING_STORAGE: OnceLock<Mutex<PairingStorageEntry>> = OnceLock::new();
-
-const PAIRING_APPS: &[(&str, &str)] = &[
-    (
-        "SideStore",
-        "ALTPairingFile.mobiledevicepairing;PairingFile_RemoteRP.plist;PairingFile_Lockdown.plist",
-    ),
-    (
-        "LiveContainer",
-        "SideStore/Documents/ALTPairingFile.mobiledevicepairing",
-    ),
-    ("Feather", "pairingFile.plist"),
-    ("StikDebug", "pairingFile.plist"),
-    ("StikDebug (Sideloaded)", "pairingFile.plist"),
-    ("StikTest", "stiktest_pairing.plist"),
-    ("Protokolle", "pairingFile.plist"),
-    ("Antrag", "pairingFile.plist"),
-    ("SparseBox", "pairingFile.plist"),
-    ("StikStore", "pairingFile.plist"),
-    ("ByeTunes", "pairing file/pairingFile.plist"),
-    ("Reynard", "pairingFile.plist"),
-    ("PanicAnalyzer", "pairingFile.plist"),
-];
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PairingAppInfo {
-    pub name: String,
-    pub bundle_id: String,
-    pub path: String,
-}
 
 async fn generate_lockdown_plist(
     device: &DeviceInfo,
@@ -131,7 +93,7 @@ async fn generate_rppairing_plist(
 
 fn new_host_label() -> String {
     let id = uuid::Uuid::new_v4().simple().to_string();
-    format!("iloader-{}", &id[..6])
+    format!("{}{}", crate::brand::HOST_LABEL_PREFIX, &id[..6])
 }
 
 fn host_label(app: &AppHandle, udid: &str) -> Result<String, AppError> {
@@ -169,120 +131,6 @@ async fn generate_rppairing(
         .await?;
 
     Ok(pairing_file)
-}
-
-pub async fn place_file(
-    pairing: Vec<u8>,
-    provider: &dyn IdeviceProvider,
-    bundle_id: String,
-    path: String,
-) -> Result<(), AppError> {
-    let house_arrest_client = HouseArrestClient::connect(provider).await.map_err(|e| {
-        AppError::HouseArrest("Failed to connect to house arrest".into(), e.to_string())
-    })?;
-
-    let mut afc_client = house_arrest_client
-        .vend_documents(bundle_id)
-        .await
-        .map_err(|e| AppError::HouseArrest("Failed to vend documents".into(), e.to_string()))?;
-
-    let files = path.split(';').map(|s| s.trim()).filter(|s| !s.is_empty());
-    for file in files {
-        place_individual_file(&mut afc_client, pairing.clone(), file.to_string()).await?;
-    }
-
-    Ok(())
-}
-
-async fn place_individual_file(
-    afc_client: &mut AfcClient,
-    pairing: Vec<u8>,
-    path: String,
-) -> Result<(), AppError> {
-    afc_client
-        .mk_dir(format!(
-            "/Documents/{}",
-            path.rsplit_once('/').map(|x| x.0).unwrap_or("")
-        ))
-        .await
-        .map_err(|e| {
-            AppError::HouseArrest("Failed to create Documents directory".into(), e.to_string())
-        })?;
-
-    let mut file = afc_client
-        .open(
-            format!("/Documents/{}", path),
-            idevice::afc::opcode::AfcFopenMode::Wr,
-        )
-        .await
-        .map_err(|e| {
-            AppError::HouseArrest("Failed to open file on device".into(), e.to_string())
-        })?;
-
-    file.write_entire(&pairing)
-        .await
-        .map_err(|e| AppError::HouseArrest("Failed to write pairing file".into(), e.to_string()))?;
-    file.close()
-        .await
-        .map_err(|e| AppError::HouseArrest("Failed to close file".into(), e.to_string()))?;
-
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn place_pairing_cmd(
-    device_state: State<'_, DeviceInfoMutex>,
-    bundle_id: String,
-    path: String,
-) -> Result<(), AppError> {
-    let device = {
-        let device_guard = device_state.lock().unwrap();
-        match &*device_guard {
-            Some(d) => d.clone(),
-            None => return Err(AppError::NoDeviceSelected),
-        }
-    };
-
-    let provider = get_provider(&device.info).await?;
-
-    place_file(device.pairing, &provider, bundle_id, path).await
-}
-
-// prompt for a location to save the pairing file, then export it there. This is for advanced users who want to use the pairing file with other tools, or just want a backup of it. Normal users should use the "Place" button next to the app they want to pair with instead, which will transfer the pairing file automatically.
-#[tauri::command]
-pub async fn export_pairing_cmd(
-    device_state: State<'_, DeviceInfoMutex>,
-    app: AppHandle,
-) -> Result<(), AppError> {
-    let device = {
-        let device_guard = device_state.lock().unwrap();
-        match &*device_guard {
-            Some(d) => d.clone(),
-            None => return Err(AppError::NoDeviceSelected),
-        }
-    };
-
-    let save_path = app
-        .dialog()
-        .file()
-        .add_filter("Pairing File", &["plist", "mobiledevicepairing"])
-        .set_file_name("pairingFile.plist")
-        .set_title("Export Pairing File")
-        .blocking_save_file();
-
-    if let Some(save_path) = save_path
-        && let Some(save_path) = save_path.as_path()
-    {
-        tokio::fs::write(save_path, &device.pairing)
-            .await
-            .map_err(|e| {
-                AppError::Filesystem("Failed to write pairing file".into(), e.to_string())
-            })?;
-
-        Ok(())
-    } else {
-        Err(AppError::Canceled("Export".into()))
-    }
 }
 
 fn build_pairing_storage_entry(app: &AppHandle, keyring_enabled: bool) -> PairingStorageEntry {
@@ -464,108 +312,6 @@ pub async fn has_stored_rppairing(device: DeviceInfo, app: AppHandle) -> Result<
         })
     })
     .map(|opt| opt.is_some())
-}
-
-#[tauri::command]
-pub async fn installed_pairing_apps(
-    device_state: State<'_, DeviceInfoMutex>,
-) -> Result<Vec<PairingAppInfo>, AppError> {
-    let device = {
-        let device_guard = device_state.lock().unwrap();
-        match &*device_guard {
-            Some(d) => d.clone(),
-            None => return Err(AppError::NoDeviceSelected),
-        }
-    };
-    let provider = get_provider(&device.info).await?;
-    let mut installation_proxy =
-        InstallationProxyClient::connect(&provider)
-            .await
-            .map_err(|e| {
-                AppError::DeviceComsWithMessage(
-                    "Failed to connect to installation proxy".into(),
-                    e.to_string(),
-                )
-            })?;
-
-    let installed_apps = installation_proxy
-        .get_apps(Some("User"), None)
-        .await
-        .map_err(|e| {
-            AppError::DeviceComsWithMessage("Failed to get installed apps".into(), e.to_string())
-        })?;
-
-    let mut installed = HashMap::new();
-    for (bundle_id, app) in installed_apps {
-        let n = app
-            .as_dictionary()
-            .and_then(|x| x.get("CFBundleDisplayName").and_then(|x| x.as_string()))
-            .ok_or(AppError::Misc("Failed to parse installed apps".to_string()))?;
-
-        if PAIRING_APPS.iter().any(|(name, _)| name == &n) {
-            if bundle_id.contains("com.stik.stikdebug") {
-                installed.insert(format!("{} (Sideloaded)", n), bundle_id);
-            } else {
-                installed.insert(n.to_string(), bundle_id);
-            }
-        }
-    }
-
-    let mut result = Vec::new();
-    for (name, path) in PAIRING_APPS {
-        if let Some(bundle_id) = installed.get(*name) {
-            result.push(PairingAppInfo {
-                name: name.to_string(),
-                bundle_id: bundle_id.to_string(),
-                path: path.to_string(),
-            });
-        }
-    }
-    Ok(result)
-}
-
-pub async fn get_sidestore_info(
-    device: &DeviceInfo,
-    live_container: bool,
-) -> Result<Option<PairingAppInfo>, AppError> {
-    let provider = get_provider(device).await?;
-    let mut installation_proxy =
-        InstallationProxyClient::connect(&provider)
-            .await
-            .map_err(|e| {
-                AppError::DeviceComsWithMessage(
-                    "Failed to connect to installation proxy".into(),
-                    e.to_string(),
-                )
-            })?;
-
-    let installed_apps = installation_proxy
-        .get_apps(Some("User"), None)
-        .await
-        .map_err(|e| {
-            AppError::DeviceComsWithMessage("Failed to get installed apps".into(), e.to_string())
-        })?;
-
-    for (bundle_id, app) in installed_apps {
-        let n = app
-            .as_dictionary()
-            .and_then(|x| x.get("CFBundleDisplayName").and_then(|x| x.as_string()))
-            .ok_or(AppError::Misc("Failed to parse installed apps".to_string()))?;
-
-        if n == "SideStore" || (live_container && n == "LiveContainer") {
-            return Ok(Some(PairingAppInfo {
-                name: n.to_string(),
-                bundle_id: bundle_id.to_string(),
-                path: PAIRING_APPS
-                    .iter()
-                    .find(|(name, _)| name == &n)
-                    .map(|(_, path)| path.to_string())
-                    .unwrap_or_default(),
-            }));
-        }
-    }
-
-    Ok(None)
 }
 
 fn parse_version_component(segment: Option<&str>) -> u32 {

@@ -34,7 +34,7 @@ pub fn keyring_available() -> bool {
 fn check_keyring_available() -> bool {
     static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *AVAILABLE.get_or_init(|| {
-        let Ok(entry) = keyring::Entry::new("iloader", "test") else {
+        let Ok(entry) = keyring::Entry::new(crate::brand::KEYRING_SERVICE, "test") else {
             return false;
         };
         match entry.get_password() {
@@ -51,7 +51,7 @@ pub fn create_sideloading_storage(
     app: &AppHandle,
 ) -> Result<Box<dyn SideloadingStorage>, AppError> {
     if keyring_available() {
-        Ok(Box::new(KeyringStorage::new("iloader".to_string())))
+        Ok(Box::new(KeyringStorage::new(crate::brand::KEYRING_SERVICE.to_string())))
     } else {
         warn!(
             "Keyring is not available, falling back to filesystem storage for sideloading data. This is insecure!"

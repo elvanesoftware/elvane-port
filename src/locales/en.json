@@ -36,16 +36,12 @@
     "select_device": "Select a device",
     "installers": "Installers",
     "choose_build": "Choose a build",
-    "sidestore_stable": "SideStore (Stable)",
-    "sidestore_nightly": "SideStore (Nightly)",
-    "livecontainer_sidestore_stable": "LiveContainer + SideStore (Stable)",
-    "livecontainer_sidestore_nightly": "LiveContainer + SideStore (Nightly)",
     "import_ipa": "Import IPA",
     "settings": "Settings",
     "must_be_logged_in": "You must be logged in!",
     "must_select_device": "You must select a device!",
     "ipa_files": "IPA Files",
-    "logo_alt": "iloader logo"
+    "logo_alt": "Elvane Port logo"
   },
   "apple_id": {
     "title": "Apple ID",
@@ -66,7 +62,7 @@
     "new_login": "New Login",
     "email_placeholder": "Apple ID Email...",
     "password_placeholder": "Apple ID Password...",
-    "save_credentials": "Save Credentials",
+    "save_credentials": "Remember me",
     "enter_email_password": "Please enter both email and password.",
     "valid_email": "Please enter a valid email address.",
     "login": "Login",
@@ -76,7 +72,7 @@
     "valid_6digit": "Please enter a valid 6-digit code.",
     "submit": "Submit",
     "max_certs_title": "Maximum certificates reached",
-    "max_certs_desc": "iloader will revoke your existing certificates and generate a new one.",
+    "max_certs_desc": "Elvane Port will revoke your existing certificates and generate a new one.",
     "hide_certificate_list": "Hide certificate list",
     "choose_what_to_revoke": "Choose what to revoke",
     "continue": "Continue",
@@ -103,18 +99,6 @@
     "copy_error_clipboard": "Copy error to clipboard"
   },
   "operations": {
-    "install_sidestore_title": "Installing SideStore",
-    "install_sidestore_success_title": "SideStore Installed!",
-    "install_sidestore_success_message": "Open SideStore and refresh it to complete the installation!",
-    "install_sidestore_step_download": "Download SideStore",
-    "install_sidestore_step_install": "Sign & Install SideStore",
-    "install_sidestore_step_pairing": "Place Pairing File",
-    "install_livecontainer_title": "Installing LiveContainer+SideStore",
-    "install_livecontainer_success_title": "LiveContainer+SideStore Installed!",
-    "install_livecontainer_success_message": "To complete the installation, open LiveContainer, choose settings, and click \"Import Certificate From SideStore.\" Then, choose apps, click the sidestore icon, and refresh LiveContainer.",
-    "install_livecontainer_step_download": "Download LiveContainer+SideStore",
-    "install_livecontainer_step_install": "Sign & Install LiveContainer+SideStore",
-    "install_livecontainer_step_pairing": "Place Pairing File",
     "sideload_title": "Installing App",
     "sideload_step_install": "Sign & Install App"
   },
@@ -173,6 +157,7 @@
   },
   "settings": {
     "anisette_server": "Anisette Server:",
+    "anisette_automatic": "Automatic (recommended)",
     "custom_anisette_placeholder": "Custom Anisette Server",
     "custom_anisette": "Custom",
     "use_custom_anisette": "Use custom Anisette server",
@@ -198,7 +183,7 @@
     "stored_rppairing_deleted_success": "Stored pairing deleted successfully!",
     "failed_delete_stored_rppairing": "Failed to delete stored pairing",
     "dont_use_keyring": "Don't use keyring",
-    "dont_use_keyring_message": "This makes iloader less secure by storing pairing files, anisette state, and certificates on disk. Enable this only if the default keyring storage doesn't work and you understand the risks."
+    "dont_use_keyring_message": "This makes Elvane Port less secure by storing pairing files, anisette state, and certificates on disk. Enable this only if the default keyring storage doesn't work and you understand the risks."
   },
   "dialog": {
     "confirm": "Confirm",
@@ -206,77 +191,7 @@
   },
   "error": {
     "title": "An Error Occured: {{msg}}",
-    "unknown": "Unknown",
-    "suggestions_heading": "Suggestions",
-    "suggestions": {
-      "underage": [
-        "Your Apple ID may be below the required age to use developer services."
-      ],
-      "account_locked": [
-        "Don't panic! This usually occurs after multiple failed login attempts, but it is completely harmless.",
-        "Visit ((link:https://iforgot.apple.com/)) to unlock your account."
-      ],
-      "auth": [
-        "Make sure your credentials are correct and try again, even if they were correct.",
-        "If the issue persists, try using another Apple ID.",
-        "Security Key 2FA is not supported. If possible, use an Apple ID with no 2FA or with trusted device 2FA."
-      ],
-      "download": [
-        "Download SideStore manually from ((link:https://github.com/SideStore/SideStore/releases)) and use the \"Import IPA\" button to install it."
-      ],
-      "house_arrest": [
-        "[ios::26.3]Ensure your device is not on a developer beta of iOS 26.3, as it has a bug with house arrest"
-      ],
-      "pairing": [
-        "Try reconnecting the device and running the action again.",
-        "Ensure your device has a passcode set.",
-        "Ensure your device is connected via USB, not wirelessly."
-      ],
-      "canceled": [],
-      "operation_update": [],
-      "usbmuxd": [
-        "[platform::windows]Ensure you have ((link:https://apple.co/ms:iTunes)) installed and check that it can detect your device.",
-        "[platform::windows]Uninstall iTunes and Apple Mobile Device Support, then install \"Apple Devices\" from the Microsoft Store.",
-        "[platform::linux]Make sure usbmuxd is installed and running."
-      ],
-      "trust": [
-        "Unlock your device, go to the home screen, and accept any trust prompts that appear."
-      ],
-      "device_coms": [
-        "Ensure your device is properly connected to your computer.",
-        "Unplug and reconnect the device. If the issue persists, try a different USB port and cable."
-      ],
-      "not_logged_in": ["Sign in to your Apple ID first."],
-      "no_device_selected": ["Select a device before continuing."],
-      "anisette": [
-        "Ensure your computer is connected to the internet.",
-        "Change your anisette server. Try several different servers.",
-        "Make sure you can access ((link:{{anisetteServerUrl}})) in a browser."
-      ],
-      "keyring": [
-        "Try enabling \"Don't use keyring\" in settings to bypass this issue. Note that this is less secure."
-      ],
-      "misc": [
-        "Try again. Restarting the app, your computer, and/or your phone may also help."
-      ],
-      "admin": [
-        "Try running the app with elevated permissions (as administrator/root)."
-      ],
-      "filesystem": [
-        "Make sure iloader has permission to read and write files on your system."
-      ],
-      "not_enough_app_ids": [
-        "You do not have enough App IDs available to install this app.",
-        "Wait for App IDs to expire after 7 days (cannot be deleted sooner), then try again.",
-        "Installing apps from SideStore sometimes allows you to use less App IDs, so try installing from there instead."
-      ],
-      "max_apps": [
-        "You can only have 3 sideloaded apps installed at a time with a free Apple ID.",
-        "Delete other sideloaded apps to free up space for this one.",
-        "Expired apps still count towards the 3 app limit."
-      ]
-    },
-    "support_message": "If the issue persists, press \"Copy to clipboard\" and send the copied error to the <discord>Discord</discord> or a <github>GitHub issue</github> for support."
+    "unknown": "Unknown"
   },
   "update": {
     "new_version_available": "A new version is available: {{version}}. Do you want to update?",

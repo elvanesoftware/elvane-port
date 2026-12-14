@@ -1,47 +1,50 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "iloader",
-  "version": "2.4.5",
-  "identifier": "me.nabdev.iloader",
+  "productName": "Elvane Port",
+  "version": "0.1.0",
+  "identifier": "com.elvane.port",
   "build": {
-    "beforeDevCommand": "bun run dev",
+    "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "bun run build",
+    "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
-        "title": "iloader",
-        "width": 800,
-        "height": 600,
-        "minHeight": 300,
-        "minWidth": 400
+        "title": "Elvane Port",
+        "width": 1000,
+        "height": 680,
+        "minHeight": 560,
+        "minWidth": 760,
+        "visible": false
       }
     ],
     "security": {
       "csp": null
     }
   },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUwRDc0NjBERkEzN0U1MzYKUldRMjVUZjZEVWJYNFA0eWtoOGRyRFBtc3BnN20zWFpzbmVNaiswVmhlNm9GUzFzTjRPYmxSaHIK",
-      "endpoints": [
-        "https://github.com/nab138/iloader/releases/latest/download/latest.json"
-      ]
-    }
-  },
   "bundle": {
     "active": true,
-    "targets": "all",
-    "createUpdaterArtifacts": true,
+    "targets": [
+      "msi"
+    ],
+    "createUpdaterArtifacts": false,
     "category": "Utility",
+    "publisher": "Elvane Software",
+    "copyright": "© 2026 Elvane Software",
+    "shortDescription": "Put apps on your iPhone from Windows",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
+    ],
+    "resources": [
+      "../LICENSE",
+      "../THIRD-PARTY-NOTICES.md",
+      "resources/apps/*"
     ]
   }
 }

@@ -9,9 +9,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useError } from "../ErrorContext";
 import { Virtuoso } from "react-virtuoso";
 import { useDialog } from "../DialogContext";
-import { Trans, useTranslation } from "react-i18next";
-import i18n, { sortedLanguages } from "../i18next";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { useTranslation } from "react-i18next";
 import { DeviceInfo } from "../Device";
 
 type SettingsProps = {
@@ -21,30 +19,6 @@ type SettingsProps = {
   shortcutLabel: (mac: string, windows: string, linux?: string) => string;
   checkKeyring: () => Promise<void>;
 };
-
-// TODO: Fetch anisette list from server
-// Old android servers
-// let anisetteServers = [
-//   ["ani.sidestore.io", "SideStore (.io)"],
-//   ["ani.stikstore.app", "StikStore"],
-//   ["ani.sidestore.app", "SideStore (.app)"],
-//   ["ani.sidestore.zip", "SideStore (.zip)"],
-//   ["ani.846969.xyz", "SideStore (.xyz)"],
-//   ["ani.neoarz.xyz", "neoarz"],
-//   ["ani.xu30.top", "SteX"],
-//   ["anisette.wedotstud.io", "WE. Studio"],
-// ];
-// new mac/windows servers
-let anisetteServers = [
-  ["mac-ani.jkcoxson.com", "Jkcoxson"],
-  ["ani.iloader.app", "iloader"],
-  ["new.ani.sidestore.io", "SideStore (.io)"],
-  ["ani3.stikstore.app", "StikStore"],
-  ["ani2.iloader.app", "iloader (secondary)"], // fun fact: this is running on a dell optiplex sitting in my room
-  // works ~50% of the time, and doesn't work with SMS 2FA
-  // ["ani.jkcoxson.com", "Jkcoxson (Windows)"],
-  // ["ani2.stikstore.app", "StikStore (Windows)"],
-];
 
 export const Settings = ({
   ensureSelectedDevice,
@@ -56,7 +30,7 @@ export const Settings = ({
   const { t } = useTranslation();
   const [anisetteServer, setAnisetteServer] = useStore<string>(
     "anisetteServer3-1",
-    "mac-ani.jkcoxson.com",
+    "",
   );
 
   const [overrideKeyring, setOverrideKeyring] = useStore<boolean>(
@@ -67,16 +41,36 @@ export const Settings = ({
   //   "appIdDeletion",
   //   false,
   // );
+  const [startWithWindows, setStartWithWindows] = useState<boolean>(false);
+  const [wifiProven, setWifiProven] = useState<boolean>(false);
+  const [refreshOverWifi, setRefreshOverWifi] = useStore<boolean>(
+    "refreshOverWifi",
+    false,
+  );
+  useEffect(() => {
+    invoke<boolean>("autostart_enabled")
+      .then(setStartWithWindows)
+      .catch(() => setStartWithWindows(false));
+    invoke<boolean>("wifi_refresh_proven")
+      .then(setWifiProven)
+      .catch(() => setWifiProven(false));
+  }, []);
   const [logsOpen, setLogsOpen] = useState(false);
   const [logLevelFilter, setLogLevelFilter] = useState("3");
   const logs = useLogs();
   const { err } = useError();
   const { confirm } = useDialog();
 
-  const anisetteOptions = anisetteServers.map(([value, label]) => ({
-    value,
-    label,
-  }));
+  const [defaultServers, setDefaultServers] = useState<string[]>([]);
+  useEffect(() => {
+    invoke<string[]>("anisette_servers")
+      .then(setDefaultServers)
+      .catch(() => setDefaultServers([]));
+  }, []);
+  const anisetteOptions = [
+    { value: "", label: t("settings.anisette_automatic") },
+    ...defaultServers.map((value, i) => ({ value, label: `Server ${i + 1}` })),
+  ];
   const logLevelOptions = [
     // { value: String(LogLevel.Trace), label: "Trace" },
     { value: String(LogLevel.Debug), label: t("settings.debug") },
@@ -87,12 +81,6 @@ export const Settings = ({
   const filteredLogs = logs.filter((log) => {
     return log.level >= Number(logLevelFilter);
   });
-
-  const [lang, setLang] = useStore<string>("lang", "en");
-
-  useEffect(() => {
-    i18n.changeLanguage(lang);
-  }, [lang]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -134,36 +122,6 @@ export const Settings = ({
           customToggleLabel={t("settings.use_custom_anisette")}
           presetToggleLabel={t("settings.back_preset_servers")}
         />
-        <div>
-          <Dropdown
-            label={t("app.language")}
-            labelId="language"
-            options={sortedLanguages.map(([value, label]) => ({
-              value,
-              label,
-            }))}
-            value={lang}
-            onChange={setLang}
-          />
-          <p className="settings-hint" style={{ margin: 0 }}>
-            <Trans
-              i18nKey="settings.language_hint"
-              components={{
-                translation: (
-                  <span
-                    onClick={() =>
-                      openUrl(
-                        "https://github.com/nab138/iloader?tab=readme-ov-file#translating",
-                      )
-                    }
-                    role="link"
-                    className="error-link"
-                  />
-                ),
-              }}
-            />
-          </p>
-        </div>
         <div className="settings-buttons">
           <button
             className="action-button danger"
@@ -276,6 +234,43 @@ export const Settings = ({
             )}
           </div>
         </Modal>
+        <div>
+          <label className="settings-label">
+            Start with Windows
+            <input
+              type="checkbox"
+              checked={startWithWindows}
+              onChange={async (e) => {
+                const enabled = e.target.checked;
+                try {
+                  await invoke("set_autostart", { enabled });
+                  setStartWithWindows(enabled);
+                } catch (error) {
+                  err("Could not change Start with Windows", error as never);
+                }
+              }}
+            />
+          </label>
+          <span className="settings-hint">
+            Elvane Port starts in the tray so it can remind you before apps
+            expire.
+          </span>
+        </div>
+        {wifiProven && (
+          <div>
+            <label className="settings-label">
+              Refresh over Wi-Fi automatically
+              <input
+                type="checkbox"
+                checked={refreshOverWifi}
+                onChange={(e) => setRefreshOverWifi(e.target.checked)}
+              />
+            </label>
+            <span className="settings-hint">
+              Needs your Apple ID to be remembered.
+            </span>
+          </div>
+        )}
         <div>
           <label className="settings-label">
             {t("settings.dont_use_keyring")}

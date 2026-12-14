@@ -23,7 +23,10 @@ export enum LogLevel {
   Error = 5
 }
 
-export const LogContext = createContext<ExtendedLogRecord[]>([]);
+// Keep only the most recent entries so a long session doesn't grow without end.
+const MAX_LOGS = 2000;
+
+export const LogContext =createContext<ExtendedLogRecord[]>([]);
 
 export const LogProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -37,7 +40,7 @@ export const LogProvider: React.FC<{ children: React.ReactNode }> = ({
       const setupLogger = async () => {
         listenerAdded.current = true;
         unlistenRef.current = await listen<ExtendedLogRecord>("log-record", (event) => {
-          setLogs((prevLogs) => [...prevLogs, event.payload]);
+          setLogs((prevLogs) => [...prevLogs, event.payload].slice(-MAX_LOGS));
         });
       };
 

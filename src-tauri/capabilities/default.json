@@ -8,6 +8,8 @@
     "opener:default",
     "store:default",
     "dialog:default",
-    "process:allow-restart"
+    "process:allow-restart",
+    "notification:default",
+    "autostart:default"
   ]
 }

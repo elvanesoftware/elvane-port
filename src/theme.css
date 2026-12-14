@@ -1,0 +1,74 @@
+/* PCC theme: the Elvane "Helm" dark tokens (same values as Browser by Elvane Software). */
+:root {
+  color-scheme: dark;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 14px;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, .2, 1);
+  --t-fast: 110ms;
+  --t-mid: 180ms;
+  --t-slow: 240ms;
+
+  --void: #0b0b0c;
+  --hull: #0f1011;
+  --deck: #151618;
+  --panel: #1b1c1f;
+  --raise: #222327;
+  --field: #0f1011;
+  --hover: rgba(255, 255, 255, .05);
+  --press: rgba(255, 255, 255, .08);
+  --hair: rgba(255, 255, 255, .07);
+  --hair-2: rgba(255, 255, 255, .12);
+  --rim: rgba(255, 255, 255, .06);
+  --t1: #eef0f2;
+  --t2: #a3a7ad;
+  --t3: #7a7f86;
+  --ink: #ffffff;
+  --on-ink: #0f1011;
+  --light: rgba(255, 255, 255, .9);
+  --glow: rgba(255, 255, 255, .06);
+  --spine: rgba(255, 255, 255, .75);
+  --warn: #f0b44c;
+  --danger: #ff7a72;
+  --selection: rgba(255, 255, 255, .22);
+  --deep: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 24px 60px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .12);
+  /* PCC's one colour: the record signal. Shown only for real recording state. */
+  --rec: #ff544c;
+  --rec-glow: rgba(255, 84, 76, .45);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--void);
+  color: var(--t1);
+  font: 13px/1.4 var(--font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+::selection { background: var(--selection); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: default; padding: 0; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Edge light: the luminous hairline that marks where you are */
+.lit { position: relative; }
+.lit::before {
+  content: ""; position: absolute; top: 0; left: 14%; right: 14%; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--light), transparent);
+  opacity: 0; transition: opacity var(--t-mid) var(--ease), left var(--t-slow) var(--ease), right var(--t-slow) var(--ease);
+}
+.lit.on::before { opacity: .9; left: 8%; right: 8%; }
+
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

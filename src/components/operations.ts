@@ -2,6 +2,7 @@ import { AppError } from "../errors";
 
 export type Operation = {
   id: string;
+  command?: string;
   titleKey: string;
   successMessageKey?: string;
   successTitleKey?: string;
@@ -36,50 +37,20 @@ type OperationFailedUpdate = {
 
 export type OperationUpdate = OperationInfoUpdate | OperationFailedUpdate;
 
-export const installSideStoreOperation: Operation = {
-  id: "install_sidestore",
-  titleKey: "operations.install_sidestore_title",
-  successTitleKey: "operations.install_sidestore_success_title",
-  successMessageKey: "operations.install_sidestore_success_message",
-  steps: [
-    {
-      id: "download",
-      titleKey: "operations.install_sidestore_step_download",
-    },
-    {
-      id: "install",
-      titleKey: "operations.install_sidestore_step_install",
-    },
-    {
-      id: "pairing",
-      titleKey: "operations.install_sidestore_step_pairing",
-    },
-  ],
-};
-
-export const installLiveContainerOperation: Operation = {
-  id: "install_sidestore",
-  titleKey: "operations.install_livecontainer_title",
-  successTitleKey: "operations.install_livecontainer_success_title",
-  successMessageKey: "operations.install_livecontainer_success_message",
-  steps: [
-    {
-      id: "download",
-      titleKey: "operations.install_livecontainer_step_download",
-    },
-    {
-      id: "install",
-      titleKey: "operations.install_livecontainer_step_install",
-    },
-    {
-      id: "pairing",
-      titleKey: "operations.install_livecontainer_step_pairing",
-    },
-  ],
-};
-
 export const sideloadOperation = {
   id: "sideload",
+  titleKey: "operations.sideload_title",
+  steps: [
+    {
+      id: "install",
+      titleKey: "operations.sideload_step_install",
+    },
+  ],
+};
+
+export const installOperation: Operation = {
+  id: "install_ipa",
+  command: "install_ipa",
   titleKey: "operations.sideload_title",
   steps: [
     {

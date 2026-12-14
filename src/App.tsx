@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import "./theme.css";
 import "./App.css";
 import { AppleID } from "./AppleID";
-import { Device, DeviceInfo } from "./Device";
+import { DeviceInfo } from "./Device";
 import { invoke } from "@tauri-apps/api/core";
-import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import {
-  sideloadOperation,
-  installSideStoreOperation,
-  installLiveContainerOperation,
   Operation,
   OperationState,
   OperationUpdate,
@@ -17,16 +13,31 @@ import { listen } from "@tauri-apps/api/event";
 import OperationView from "./components/OperationView";
 import { toast } from "sonner";
 import { Modal } from "./components/Modal";
+import { MigrateDialog } from "./components/MigrateDialog";
 import { Certificates } from "./pages/Certificates";
 import { AppIds } from "./pages/AppIds";
 import { Settings } from "./pages/Settings";
-import { Pairing } from "./pages/Pairing";
 import { getVersion } from "@tauri-apps/api/app";
-import { checkForUpdates } from "./update";
-import logo from "./iloader.svg";
-import { GlassCard } from "./components/GlassCard";
+import { Home } from "./pages/Home";
+import { Help } from "./pages/Help";
+import { About } from "./pages/About";
+import { MyApps } from "./pages/MyApps";
 import { useTranslation } from "react-i18next";
 import { usePlatform } from "./PlatformContext";
+import { SetupGuide } from "./components/SetupGuide";
+import { SETUP_STEP_COUNT } from "./setupProgress";
+import { useSetup } from "./useSetup";
+
+const logo = "/elvane-port.png";
+
+type Page = "home" | "apps" | "help" | "settings" | "about";
+const NAV: { id: Page; label: string }[] = [
+  { id: "home", label: "Home" },
+  { id: "apps", label: "My apps" },
+  { id: "help", label: "Help" },
+  { id: "settings", label: "Settings" },
+  { id: "about", label: "About" },
+];
 
 function App() {
   const { t } = useTranslation();
@@ -37,11 +48,45 @@ function App() {
   const [loggedInAs, setLoggedInAs] = useState<string | null>(null);
   const [selectedDevice, setSelectedDevice] = useState<DeviceInfo | null>(null);
   const [openModal, setOpenModal] = useState<
-    null | "certificates" | "appids" | "pairing"
+    null | "certificates" | "appids"
   >(null);
+  const [page, setPage] = useState<Page>("home");
+  const [accountOpen, setAccountOpen] = useState(false);
   const [version, setVersion] = useState<string>("");
+  // Bumped after an import so the saved Apple IDs list reloads.
+  const [idsVersion, setIdsVersion] = useState(0);
+  // The "Set up your iPhone" pop-up, and which other pop-ups are up right now.
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [migrateBusy, setMigrateBusy] = useState(true);
+  const [homeGuideOpen, setHomeGuideOpen] = useState(false);
+  const setup = useSetup(loggedInAs, selectedDevice, setupOpen || page === "help",
+    operationState !== null,
+  );
+  const otherModalOpen =
+    operationState !== null ||
+    openModal !== null ||
+    accountOpen ||
+    migrateBusy ||
+    homeGuideOpen;
+
+  // First launch: open the guide once, but never on top of another pop-up.
+  useEffect(() => {
+    if (!setup.seen && !setupOpen && !otherModalOpen) setSetupOpen(true);
+  }, [setup.seen, setupOpen, otherModalOpen]);
+
+  const closeSetup = () => {
+    setSetupOpen(false);
+    setup.markSeen();
+  };
+  const signInFromSetup = () => {
+    closeSetup();
+    setAccountOpen(true);
+  };
 
   const refreshDevicesRef = useRef<(() => void) | null>(null);
+  const registerRefresh = useCallback((fn?: () => void) => {
+    refreshDevicesRef.current = fn ?? null;
+  }, []);
 
   const [noKeyringAvailable, setNoKeyringAvailable] = useState<boolean>(false);
   const { platform } = usePlatform();
@@ -60,16 +105,20 @@ function App() {
     checkKeyring();
   }, [checkKeyring]);
 
+  // The tray asks to sign in when "Refresh all" finds no Apple ID.
+  useEffect(() => {
+    const unlisten = listen("open-apple-id", () => setAccountOpen(true));
+    return () => {
+      unlisten.then((fn) => fn());
+    };
+  }, []);
+
   useEffect(() => {
     const fetchVersion = async () => {
       const version = await getVersion();
       setVersion(version);
     };
     fetchVersion();
-  }, []);
-
-  useEffect(() => {
-    checkForUpdates();
   }, []);
 
   const shortcutLabel = useCallback(
@@ -125,7 +174,7 @@ function App() {
           },
         );
         try {
-          await invoke(operation.id + "_operation", params);
+          await invoke(operation.command ?? operation.id + "_operation", params);
           unlistenFn();
           resolve();
         } catch (e) {
@@ -156,11 +205,7 @@ function App() {
       const primaryPressed = platform === "mac" ? event.metaKey : event.ctrlKey;
       if (!primaryPressed) return;
 
-      if (!event.shiftKey && key === "p") {
-        event.preventDefault();
-        if (!ensureSelectedDevice()) return;
-        setOpenModal("pairing");
-      } else if (event.shiftKey && key === "c") {
+      if (event.shiftKey && key === "c") {
         event.preventDefault();
         if (!ensuredLoggedIn()) return;
         setOpenModal("certificates");
@@ -176,247 +221,138 @@ function App() {
 
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [platform, ensureSelectedDevice, ensuredLoggedIn]);
+  }, [platform, ensuredLoggedIn]);
 
   return (
-    <main className="workspace">
-      <header className="workspace-header">
-        <div className="header-left">
-          <div className="title-block">
-            <img src={logo} alt={t("app.logo_alt")} className="logo" />
-            <div>
-              <h1 className="title">iloader</h1>
-              <p className="subtitle">{t("subtitle")}</p>
-            </div>
-          </div>
-          <span className="version-pill">
-            {t("version")} {version}
-          </span>
+    <main className="shell">
+      <nav className="nav">
+        <div className="nav-brand">
+          <img src={logo} alt={t("app.logo_alt")} />
+          <span>Elvane Port</span>
         </div>
-        <div className="header-actions">
+        {NAV.map((item) => (
           <button
-            className="toolbar-button"
-            onClick={async () => {
-              try {
-                await openUrl("https://github.com/sponsors/nab138");
-              } catch (error) {
-                console.error("Failed to open GitHub link", error);
-                toast.error(t("app.open_github_failed"));
-              }
-            }}
+            key={item.id}
+            className={"nav-item" + (page === item.id ? " active" : "")}
+            onClick={() => setPage(item.id)}
           >
-            ❤️ {t("app.donate")}
+            {item.label}
           </button>
-          <button
-            className="toolbar-button"
-            onClick={async () => {
-              try {
-                await openUrl("https://github.com/nab138/iloader");
-              } catch (error) {
-                console.error("Failed to open GitHub link", error);
-                toast.error(t("app.open_github_failed"));
-              }
-            }}
-          >
-            {t("app.github")}
-          </button>
-        </div>
-      </header>
-      <div className="workspace-body">
-        <aside className="workspace-sidebar">
-          <section className="workspace-section">
-            <div className="section-header">
-              <p className="section-label">{t("app.section_account")}</p>
-              {/* here to ensure spacing and stuff is correct */}
-              <span className="section-hint placeholder" aria-hidden="true">
-                Placeholder
-              </span>
-            </div>
-            <GlassCard className="panel">
-              <AppleID
-                loggedInAs={loggedInAs}
-                setLoggedInAs={setLoggedInAs}
-                noKeyringAvailable={noKeyringAvailable}
-              />
-            </GlassCard>
-          </section>
-          <section className="workspace-section">
-            <p className="section-label">{t("app.section_management")}</p>
-            <div className="workspace-list">
-              <button
-                className="workspace-list-item"
-                onClick={() => {
-                  if (!ensureSelectedDevice()) return;
-                  setOpenModal("pairing");
-                }}
-              >
-                {t("app.manage_pairing_file")}{" "}
-                <span aria-hidden="true">{shortcutLabel("⌘P", "Ctrl+P")}</span>
-              </button>
-              <button
-                className="workspace-list-item"
-                onClick={() => {
-                  refreshDevicesRef.current?.();
-                }}
-              >
-                {t("app.refresh_devices")}{" "}
-                <span aria-hidden="true">{shortcutLabel("⌘R", "Ctrl+R")}</span>
-              </button>
-              <button
-                className="workspace-list-item"
-                onClick={() => {
-                  if (!ensuredLoggedIn()) return;
-                  setOpenModal("certificates");
-                }}
-              >
-                {t("app.certificates")}{" "}
-                <span aria-hidden="true">
-                  {shortcutLabel("⌘⇧C", "Ctrl+Shift+C")}
-                </span>
-              </button>
-              <button
-                className="workspace-list-item"
-                onClick={() => {
-                  if (!ensuredLoggedIn()) return;
-                  setOpenModal("appids");
-                }}
-              >
-                {t("app.app_ids")}{" "}
-                <span aria-hidden="true">
-                  {shortcutLabel("⌘⇧A", "Ctrl+Shift+A")}
-                </span>
-              </button>
-            </div>
-          </section>
-        </aside>
-        <section className="workspace-content">
-          <section className="workspace-section">
-            <div className="section-header">
-              <p className="section-label">{t("app.devices")}</p>
-              <span className="section-hint">
-                {selectedDevice
-                  ? t("app.active_device", {
-                      name: `${selectedDevice.name} (${selectedDevice.version})`,
-                    })
-                  : t("app.select_device")}
-              </span>
-            </div>
-            <GlassCard className="panel">
-              <Device
-                selectedDevice={selectedDevice}
-                setSelectedDevice={setSelectedDevice}
-                registerRefresh={(fn) => {
-                  refreshDevicesRef.current = fn ?? null;
-                }}
-              />
-            </GlassCard>
-          </section>
-          <section className="workspace-section">
-            <div className="section-header">
-              <p className="section-label">{t("app.installers")}</p>
-              <span className="section-hint">{t("app.choose_build")}</span>
-            </div>
-            <GlassCard className="panel">
-              <div className="action-row single-row">
+        ))}
+        <div className="nav-spacer" />
+        <span className="nav-version">
+          {t("version")} {version}
+        </span>
+      </nav>
+      <section className="page">
+        {page === "home" && (
+          <Home
+            loggedInAs={loggedInAs}
+            openAccount={() => setAccountOpen(true)}
+            selectedDevice={selectedDevice}
+            setSelectedDevice={setSelectedDevice}
+            registerRefresh={registerRefresh}
+            startOperation={startOperation}
+            operationOpen={operationState !== null}
+            setupDone={setup.progress.done}
+            showSetupBar={
+              !setup.barHidden && setup.progress.done < SETUP_STEP_COUNT
+            }
+            openSetup={() => setSetupOpen(true)}
+            hideSetupBar={setup.hideBar}
+            onGuideOpenChange={setHomeGuideOpen}
+          />
+        )}
+        {page === "apps" && (
+          <MyApps
+            loggedInAs={loggedInAs}
+            selectedDevice={selectedDevice}
+            startOperation={startOperation}
+          />
+        )}
+        {page === "help" && (
+          <Help
+            setup={setup}
+            loggedInAs={loggedInAs}
+            openAccount={() => setAccountOpen(true)}
+          />
+        )}
+        {page === "about" && <About />}
+        {page === "settings" && (
+          <>
+            <h1 className="page-title">Settings</h1>
+            <section className="workspace-section">
+              <p className="section-label">{t("app.section_management")}</p>
+              <div className="workspace-list">
                 <button
+                  className="workspace-list-item"
                   onClick={() => {
-                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    startOperation(installSideStoreOperation, {
-                      nightly: false,
-                      liveContainer: false,
-                    }).catch((e) => {
-                      console.log(e.type);
-                      console.error(e.message);
-                    });
+                    if (!ensuredLoggedIn()) return;
+                    setOpenModal("certificates");
                   }}
                 >
-                  {t("app.sidestore_stable")}
+                  {t("app.certificates")}{" "}
+                  <span aria-hidden="true">
+                    {shortcutLabel("⌘⇧C", "Ctrl+Shift+C")}
+                  </span>
                 </button>
                 <button
+                  className="workspace-list-item"
                   onClick={() => {
-                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    startOperation(installSideStoreOperation, {
-                      nightly: true,
-                      liveContainer: false,
-                    }).catch((e) => {
-                      console.log(e.type);
-                      console.error(e.message);
-                    });
+                    if (!ensuredLoggedIn()) return;
+                    setOpenModal("appids");
                   }}
                 >
-                  {t("app.sidestore_nightly")}
-                </button>
-                <button
-                  onClick={() => {
-                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    startOperation(installLiveContainerOperation, {
-                      nightly: false,
-                      liveContainer: true,
-                    }).catch((e) => {
-                      console.log(e.type);
-                      console.error(e.message);
-                    });
-                  }}
-                >
-                  {t("app.livecontainer_sidestore_stable")}
-                </button>
-                <button
-                  onClick={() => {
-                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    startOperation(installLiveContainerOperation, {
-                      nightly: true,
-                      liveContainer: true,
-                    }).catch((e) => {
-                      console.log(e.type);
-                      console.error(e.message);
-                    });
-                  }}
-                >
-                  {t("app.livecontainer_sidestore_nightly")}
-                </button>
-                <button
-                  onClick={async () => {
-                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    let path = await openFileDialog({
-                      multiple: false,
-                      filters: [
-                        { name: t("app.ipa_files"), extensions: ["ipa"] },
-                      ],
-                    });
-                    if (!path) return;
-                    startOperation(sideloadOperation, {
-                      appPath: path as string,
-                    }).catch((e) => {
-                      console.log(e.type);
-                      console.error(e.message);
-                    });
-                  }}
-                >
-                  {t("app.import_ipa")}
+                  {t("app.app_ids")}{" "}
+                  <span aria-hidden="true">
+                    {shortcutLabel("⌘⇧A", "Ctrl+Shift+A")}
+                  </span>
                 </button>
               </div>
-            </GlassCard>
-          </section>
-          <section className="workspace-section">
-            <p className="section-label">{t("app.settings")}</p>
-            <GlassCard className="panel settings-panel">
-              <Settings
-                ensureSelectedDevice={ensureSelectedDevice}
-                setSelectedDevice={setSelectedDevice}
-                platform={platform}
-                shortcutLabel={shortcutLabel}
-                checkKeyring={checkKeyring}
-              />
-            </GlassCard>
-          </section>
-          {operationState && (
-            <OperationView
-              operationState={operationState}
-              closeMenu={() => setOperationState(null)}
-            />
-          )}
-        </section>
-      </div>
+            </section>
+            <section className="workspace-section">
+              <div className="glass-card settings-panel">
+                <Settings
+                  ensureSelectedDevice={ensureSelectedDevice}
+                  setSelectedDevice={setSelectedDevice}
+                  platform={platform}
+                  shortcutLabel={shortcutLabel}
+                  checkKeyring={checkKeyring}
+                />
+              </div>
+            </section>
+          </>
+        )}
+      </section>
+      <MigrateDialog
+        onImported={() => setIdsVersion((v) => v + 1)}
+        onBusyChange={setMigrateBusy}
+      />
+      <AppleID
+        key={idsVersion}
+        loggedInAs={loggedInAs}
+        setLoggedInAs={setLoggedInAs}
+        noKeyringAvailable={noKeyringAvailable}
+        showForm={accountOpen}
+        closeForm={() => setAccountOpen(false)}
+      />
+      {operationState && (
+        <OperationView
+          operationState={operationState}
+          closeMenu={() => setOperationState(null)}
+        />
+      )}
+      <Modal isOpen={setupOpen} close={closeSetup}>
+        {setupOpen && (
+          <SetupGuide
+            scroll
+            setup={setup}
+            loggedInAs={loggedInAs}
+            onSignIn={signInFromSetup}
+            onClose={closeSetup}
+          />
+        )}
+      </Modal>
       <Modal
         isOpen={openModal === "certificates"}
         close={() => setOpenModal(null)}
@@ -425,9 +361,6 @@ function App() {
       </Modal>
       <Modal isOpen={openModal === "appids"} close={() => setOpenModal(null)}>
         <AppIds />
-      </Modal>
-      <Modal isOpen={openModal === "pairing"} close={() => setOpenModal(null)}>
-        <Pairing />
       </Modal>
     </main>
   );

@@ -16,10 +16,14 @@ export const AppleID = ({
   loggedInAs,
   setLoggedInAs,
   noKeyringAvailable,
+  showForm,
+  closeForm,
 }: {
   loggedInAs: string | null;
   setLoggedInAs: (id: string | null) => void;
   noKeyringAvailable: boolean;
+  showForm: boolean;
+  closeForm: () => void;
 }) => {
   const { t } = useTranslation();
   const [storedIds, setStoredIds] = useState<string[]>([]);
@@ -32,7 +36,7 @@ export const AppleID = ({
   const [addAccountOpen, setAddAccountOpen] = useState<boolean>(false);
   const [anisetteServer] = useStore<string>(
     "anisetteServer3-1",
-    "mac-ani.jkcoxson.com",
+    "",
   );
   const [certs, setCerts] = useState<Certificate[] | null>(null);
   const [selectedSerials, setSelectedSerials] = useState<string[]>([]);
@@ -53,6 +57,18 @@ export const AppleID = ({
     getLoggedInAs();
     getStoredIds();
   }, [forceUpdateIds]);
+
+  // A sign-in that happened in the background (tray, Refresh all) or while the
+  // window was hidden: ask the backend again who is signed in.
+  useEffect(() => {
+    const requery = () => setForceUpdateIds((v) => v + 1);
+    const unlisten = listen("signed-in", requery);
+    window.addEventListener("focus", requery);
+    return () => {
+      unlisten.then((fn) => fn());
+      window.removeEventListener("focus", requery);
+    };
+  }, []);
 
   useEffect(() => {
     setSelectedSerials(certs?.map((c) => c.serialNumber) ?? []);
@@ -99,6 +115,7 @@ export const AppleID = ({
 
   return (
     <>
+      <Modal isOpen={showForm} close={closeForm}>
       <h2 style={{ marginTop: 0 }}>{t("apple_id.title")}</h2>
       <div className="credentials-container">
         {loggedInAs && (
@@ -144,7 +161,7 @@ export const AppleID = ({
                           let promise = async () => {
                             await invoke("login_stored", {
                               email: id,
-                              anisetteServer,
+                              anisetteServer: anisetteServer || null,
                             });
                             setForceUpdateIds((v) => v + 1);
                           };
@@ -212,7 +229,7 @@ export const AppleID = ({
                     email: emailInput,
                     password: passwordInput,
                     saveCredentials: saveCredentials,
-                    anisetteServer,
+                    anisetteServer: anisetteServer || null,
                   });
                   setForceUpdateIds((v) => v + 1);
                 };
@@ -252,6 +269,12 @@ export const AppleID = ({
                   </label>
                 </div>
               )}
+              {!noKeyringAvailable && (
+                <p className="settings-hint">
+                  Needed for automatic refresh. Your password is kept in Windows
+                  Credential Manager and only sent to Apple.
+                </p>
+              )}
               <button type="submit">{t("apple_id.login")}</button>
               {addAccountOpen && storedIds.length > 0 && (
                 <button
@@ -266,6 +289,7 @@ export const AppleID = ({
           </div>
         )}
       </div>
+      </Modal>
       <Modal sizeFit isOpen={tfaOpen} zIndex={2000}>
         <h2>{t("apple_id.two_factor_title")}</h2>
         <p>{t("apple_id.two_factor_prompt")}</p>

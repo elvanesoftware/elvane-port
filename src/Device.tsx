@@ -6,11 +6,12 @@ import { useTranslation } from "react-i18next";
 import { Modal } from "./components/Modal";
 import { useError } from "./ErrorContext";
 import { AppError } from "./errors";
+import { Diagnosis, SetupHelp } from "./components/SetupHelp";
 
 export type DeviceInfo = {
   name: string;
   id: number;
-  uuid: string;
+  udid: string;
   connectionType: "USB" | "Network" | "Unknown";
   version: string;
 };
@@ -30,6 +31,7 @@ export const Device = ({
   const [showPairingModal, setShowPairingModal] = useState(false);
 
   const listingDevices = useRef<boolean>(false);
+  const autoTried = useRef<Set<number>>(new Set());
   const pairingRequestId = useRef<number>(0);
   const pairingModalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -49,7 +51,7 @@ export const Device = ({
   }, [clearPairingModalTimer]);
 
   const selectDevice = useCallback(
-    (device: DeviceInfo | null) => {
+    (device: DeviceInfo | null, retriedNotFound = false) => {
       const requestId = ++pairingRequestId.current;
       clearPairingModalTimer();
       setShowPairingModal(false);
@@ -79,6 +81,34 @@ export const Device = ({
           }
 
           const message = String((e.message ?? e) ?? "Unknown error");
+          if (device && !retriedNotFound && /device not found/i.test(message)) {
+            // The phone probably re-enumerated (unlock / Trust): the list is
+            // stale. Reload it once and retry with the same udid.
+            invoke<Array<{ Ok: DeviceInfo } | { Err: AppError }>>(
+              "list_devices",
+            )
+              .then((results) => {
+                const fresh: DeviceInfo[] = [];
+                for (const r of results) {
+                  if ("Ok" in r) fresh.push(r.Ok);
+                }
+                setDevices(fresh);
+                const match = fresh.find((d) => d.udid === device.udid);
+                if (match) {
+                  selectDevice(match, true);
+                  return;
+                }
+                throw e;
+              })
+              .catch((e2) => {
+                if (pairingRequestId.current !== requestId) return;
+                toast.error(err(t("device.failed_select"), e2));
+                clearPairingModalTimer();
+                setShowPairingModal(false);
+                setWaitingToPair(null);
+              });
+            return;
+          }
           if (message !== "Pairing cancelled") {
             toast.error(err(t("device.failed_select"), e));
           }
@@ -132,6 +162,14 @@ export const Device = ({
             );
           if (devicesWithPairing.length > 0) {
             selectDevice(devicesWithPairing[0]);
+          } else if (devices.length === 1 && !selectedDevice) {
+            // One phone and nothing chosen: pick it (once per device per
+            // session so a cancelled pairing does not loop).
+            const only = devices[0];
+            if (!autoTried.current.has(only.id)) {
+              autoTried.current.add(only.id);
+              selectDevice(only);
+            }
           }
         }
         listingDevices.current = false;
@@ -158,6 +196,49 @@ export const Device = ({
   useEffect(() => {
     loadDevices();
   }, [loadDevices]);
+
+  const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);
+  const lastDiagnosis = useRef<Diagnosis | null>(null);
+  const connectingPolls = useRef(0);
+  const checkInFlight = useRef(false);
+  const checkPc = useCallback(async () => {
+    // Skip a tick while the previous check is still running, and while the
+    // window is hidden (minimised or in the tray).
+    if (checkInFlight.current || document.hidden) return;
+    checkInFlight.current = true;
+    try {
+      const d0 = await invoke<Diagnosis>("pc_check", {
+        phoneSeenPolls: connectingPolls.current,
+      });
+      // Keep counting once escalated so it does not flip back to "connecting".
+      const n = connectingPolls.current;
+      connectingPolls.current =
+        d0 === "connecting" || (d0 === "driverBroken" && n > 0) ? n + 1 : 0;
+      const d = d0;
+      setDiagnosis(d);
+      // A phone just became ready: list it once (no toast spam while polling).
+      if (d === "ready" && lastDiagnosis.current !== "ready") loadDevices();
+      lastDiagnosis.current = d;
+    } catch {
+      /* keep the last answer */
+    } finally {
+      checkInFlight.current = false;
+    }
+  }, [loadDevices]);
+
+  // Poll every 3 s only while no device is shown; stops once one is listed.
+  const hasDevices = devices.length > 0;
+  useEffect(() => {
+    if (hasDevices) {
+      setDiagnosis(null);
+      lastDiagnosis.current = null;
+      connectingPolls.current = 0;
+      return;
+    }
+    checkPc();
+    const timer = setInterval(checkPc, 3000);
+    return () => clearInterval(timer);
+  }, [hasDevices, checkPc]);
 
   useEffect(() => {
     registerRefresh?.(loadDevices);
@@ -197,11 +278,13 @@ export const Device = ({
           </button>
         </div>
       </Modal>
-      <h2 style={{ marginTop: 0 }}>{t("device.title")}</h2>
       <div className="credentials-container">
-        {devices.length === 0 && (
-          <div>{t("device.no_devices_found_period")}</div>
-        )}
+        {devices.length === 0 &&
+          (diagnosis && diagnosis !== "ready" ? (
+            <SetupHelp diagnosis={diagnosis} onCheckAgain={checkPc} />
+          ) : (
+            <div>{t("device.no_devices_found_period")}</div>
+          ))}
         {devices.map((device) => {
           const isActive = selectedDevice?.id === device.id;
           return (

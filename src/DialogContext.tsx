@@ -9,6 +9,7 @@ export const DialogContext = createContext<{
     message: string,
     onConfirm: () => void,
     onCancel?: () => void,
+    labels?: { confirm?: string; cancel?: string },
   ) => void;
 }>({ confirm: () => false });
 
@@ -20,11 +21,13 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({
   const [msg, setMsg] = useState<string | null>(null);
   const [onConfirm, setOnConfirm] = useState<(() => void) | null>(null);
   const [onCancel, setOnCancel] = useState<(() => void) | null>(null);
+  const [labels, setLabels] = useState<{ confirm?: string; cancel?: string }>({});
 
   return (
     <DialogContext.Provider
       value={{
-        confirm: (title, message, onConfirm, onCancel) => {
+        confirm: (title, message, onConfirm, onCancel, labels) => {
+          setLabels(labels ?? {});
           setTitle(title);
           setMsg(message);
           setOnConfirm(() => onConfirm);
@@ -58,7 +61,7 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({
                 setOnCancel(null);
               }}
             >
-              {t("dialog.confirm")}
+              {labels.confirm ?? t("dialog.confirm")}
             </button>
             <button
               onClick={() => {
@@ -69,7 +72,7 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({
                 setOnCancel(null);
               }}
             >
-              {t("dialog.cancel")}
+              {labels.cancel ?? t("dialog.cancel")}
             </button>
           </div>
         </div>

@@ -138,3 +138,7 @@
   margin: 0 0 0.5rem 0;
   padding-left: 2rem;
 }
+
+.operation-error-title {
+  font-weight: 600;
+}

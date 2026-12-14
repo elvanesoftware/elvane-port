@@ -22,10 +22,6 @@ pub enum AppError {
     #[error("{0}")]
     Auth(String),
     #[error("{0}")]
-    Download(String),
-    #[error("{0}: {1}")]
-    HouseArrest(String, String),
-    #[error("{0}")]
     RemotePairing(String),
     #[error("{0}: {1}")]
     LockdownPairing(String, String),
@@ -50,9 +46,17 @@ pub enum AppError {
     #[error("{0}: {1}")]
     Storage(String, String),
     #[error("{0}")]
+    InvalidIpa(String),
+    /// Holds the masked Apple ID the app was installed with.
+    #[error("Signed in as a different Apple ID ({0}). Sign in as the one this app was installed with.")]
+    DifferentAppleId(String),
+    /// Refresh would make a second, empty copy because the Apple ID's team changed.
+    #[error("Your Apple ID now uses a different team, so this would make a second, empty copy. Install it from Home if you want that.")]
+    TeamChanged,
+    #[error("Another refresh is running. Wait a moment and try again.")]
+    RefreshBusy,
+    #[error("{0}")]
     Misc(String),
-    #[error("{0}: {1}")]
-    Filesystem(String, String),
 }
 
 impl Serialize for AppError {
